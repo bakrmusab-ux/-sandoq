@@ -36,6 +36,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #7ea0ec;outline-offse
 .abox p{text-align:center;color:var(--mute);margin:0 0 18px;font-size:14.5px}
 .abox label{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px}
 .abox .primary{width:100%;height:52px;margin-top:18px;font-size:17px}
+.ghost{width:100%;margin-top:10px;background:transparent;border:1px dashed var(--line);color:var(--navy);font-weight:600}
+.code8{background:var(--bg);border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.code8 span{color:var(--mute);font-size:13px}.code8 b{font-size:24px;letter-spacing:3px;color:var(--navy)}
 .err{color:var(--out);font-size:14px;text-align:center;min-height:1.4em;margin-top:10px}
 .hint{font-size:13.5px;color:var(--mute);text-align:center;margin-top:16px;line-height:1.7}
 /* app */
@@ -192,15 +195,18 @@ dialog label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
   <label for="lp">الرمز</label><input class="fld" id="lp" type="password" inputmode="numeric" autocomplete="current-password">
   <button class="primary" id="lBtn">دخول</button>
   <div class="err" id="lErr"></div>
-  <div class="hint">إذا أنت موظف: امسح <b>باركود الفريق</b> اللي عند المدير بكاميرا تلفونك، وتدخل باسمك بس.</div>
+  <button class="ghost" id="toJoin">أنا موظف · دخول بكود الفريق</button>
+  <div class="hint">امسح <b>باركود الفريق</b> اللي عند المدير بكاميرا تلفونك، أو اكتب الكود المكتوب تحته.</div>
  </div>
  <div class="abox" id="joinBox" hidden>
   <img class="lg" src="icon-192.png" alt="">
   <h2>أهلاً بيك</h2>
   <p>انضم لفريق صندوق اليوم</p>
+  <label for="jc">كود الفريق (8 أرقام)</label><input class="fld amt" id="jc" inputmode="numeric" autocomplete="one-time-code" placeholder="0000 0000" maxlength="12" style="text-align:center;letter-spacing:3px;font-size:22px">
   <label for="jn">اسمك</label><input class="fld" id="jn" autocomplete="name" placeholder="مثلاً: علي" maxlength="40">
   <button class="primary" id="jBtn">دخول</button>
   <div class="err" id="jErr"></div>
+  <button class="ghost" id="toLogin">رجوع لدخول المدير</button>
  </div>
 </section>
 
@@ -248,8 +254,8 @@ dialog label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 <section id="vTeam" hidden>
  <section class="panel"><div class="lhd"><h2>باركود الفريق</h2></div>
   <div class="qr"><div class="code" id="qr"></div>
-   <div class="ops"><p>خلي الموظف يمسح هذا الباركود بكاميرا تلفونه، يكتب اسمه، ويدخل. اطبعه أو دزه إلهم.</p>
-    <button id="qrShare" class="primary">مشاركة الباركود</button><button id="qrCopy">نسخ الرابط</button><button id="qrNew" style="color:var(--out)">باركود جديد (يبطّل القديم)</button></div></div></section>
+   <div class="ops"><div class="code8"><span>كود الفريق</span><b class="num" id="code8">---- ----</b></div><p>الموظف يمسح الباركود بكاميرا تلفونه، أو يفتح التطبيق ويكتب الكود، وبعدها يكتب اسمه ويدخل.</p>
+    <button id="qrShare" class="primary">مشاركة الباركود</button><button id="qrCopy">نسخ الرابط</button><button id="qrNew" style="color:var(--out)">كود جديد (يبطّل القديم)</button></div></div></section>
  <section class="panel"><div class="lhd"><h2>متصل الآن</h2><span class="s">فاتحين التطبيق هسه</span></div><div class="ppl" id="online"></div></section>
  <section class="panel"><div class="lhd"><h2 id="ut">الفريق</h2><span class="s">الحركات لليوم المختار</span></div><div id="mems"><div class="empty">جارِ التحميل…</div></div></section>
  <section class="panel"><div class="lhd"><h2>حسابي</h2></div><div style="padding:0 14px 14px;display:flex;gap:8px;flex-wrap:wrap"><button id="chPass">تغيير الرمز</button><button id="logout1">تسجيل خروج</button></div></section>

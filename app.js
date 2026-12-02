@@ -40,7 +40,8 @@ function fmtIn(inp){inp.addEventListener('input',()=>{const n=parse(inp.value);i
 fmtIn($('am'));fmtIn($('eAm'));
 
 /* ---------- auth ---------- */
-function showAuth(join){$('vApp').hidden=true;$('vAuth').hidden=false;$('loginBox').hidden=!!join;$('joinBox').hidden=!join;setTimeout(()=>(join?$('jn'):$('lp')).focus(),50)}
+function showAuth(join){$('vApp').hidden=true;$('vAuth').hidden=false;$('loginBox').hidden=!!join;$('joinBox').hidden=!join;if(join&&joinCode)$('jc').value=fmtCode(joinCode);setTimeout(()=>(join?(joinCode?$('jn'):$('jc')):$('lp')).focus(),50)}
+const fmtCode=c=>{const d=toEn(c).replace(/\D/g,'');return d.length>4?d.slice(0,4)+' '+d.slice(4,8):d};
 function saveSession(s){S=s;try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}keepInUrl()}
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 // iPhone home-screen apps get their own storage, so the session rides in the saved URL
@@ -54,11 +55,13 @@ $('lBtn').addEventListener('click',async()=>{
 $('lp').addEventListener('keydown',e=>{if(e.key==='Enter')$('lBtn').click()});
 let joinCode=null;
 $('jBtn').addEventListener('click',async()=>{
-  const n=$('jn').value.trim();if(n.length<2){$('jErr').textContent='اكتب اسمك';return}$('jBtn').disabled=true;$('jErr').textContent='';
-  try{const {data,error}=await sb.rpc('join_team',{code:joinCode,nm:n});if(error)throw error;history.replaceState(null,'',location.pathname);saveSession(data);start();if(IOS&&!standalone)setTimeout(iosGuide,600)}
-  catch(e){const m=String(e.message);$('jErr').textContent=m.includes('BADCODE')?'الباركود قديم أو غلط، اطلب باركود جديد من المدير':m.includes('BADNAME')?'الاسم لازم يكون بين 2 و 40 حرف':'ما گدرنا نتصل، تأكد من الإنترنت'}
+  const n=$('jn').value.trim(),code=toEn($('jc').value).replace(/\D/g,'');if(code.length!==8){$('jErr').textContent='كود الفريق 8 أرقام';$('jc').focus();return}if(n.length<2){$('jErr').textContent='اكتب اسمك';return}$('jBtn').disabled=true;$('jErr').textContent='';
+  try{const {data,error}=await sb.rpc('join_team',{code,nm:n});if(error)throw error;history.replaceState(null,'',location.pathname);saveSession(data);start();if(IOS&&!standalone)setTimeout(iosGuide,600)}
+  catch(e){const m=String(e.message);$('jErr').textContent=m.includes('BADCODE')?'الكود غلط أو قديم، اطلب الكود الجديد من المدير':m.includes('BADNAME')?'الاسم لازم يكون بين 2 و 40 حرف':'ما گدرنا نتصل، تأكد من الإنترنت'}
   $('jBtn').disabled=false});
 $('jn').addEventListener('keydown',e=>{if(e.key==='Enter')$('jBtn').click()});
+$('jc').addEventListener('input',()=>{const v=fmtCode($('jc').value);$('jc').value=v;if(v.length===9)$('jn').focus()});
+$('toJoin').onclick=()=>{$('jErr').textContent='';showAuth(true)};$('toLogin').onclick=()=>showAuth(false);
 
 /* ---------- day ---------- */
 const totals=(c,list)=>{let i=0,o=0;for(const x of list||docs){if(x.cur!==c)continue;x.dir==='in'?i+=+x.amt:o+=+x.amt}return{i,o,n:i-o}};
@@ -131,7 +134,7 @@ function qrSvg(text){const q=qrcode(0,'M');q.addData(text);q.make();return q.cre
 async function loadTeam(){if(!isMgr())return;try{teamData=await rpc('team',{day:date});renderTeam()}catch(e){fail(e)}}
 function renderTeam(){
   if(view!=='team'||!teamData)return;
-  $('qr').innerHTML=qrSvg(inviteLink(teamData.invite));
+  $('qr').innerHTML=qrSvg(inviteLink(teamData.invite));$('code8').textContent=fmtCode(teamData.invite);
   $('ut').textContent='الفريق · '+dayN(date)+' '+dmy(date);
   const onIds=new Set(online.map(p=>p.id));
   const on=[...new Map(online.map(p=>[p.id,p])).values()];
@@ -149,16 +152,16 @@ $('mems').addEventListener('click',async e=>{const b=e.target.closest('button[da
   if(!on&&!await ask('إيقاف الموظف؟','ما يگدر يدخل للتطبيق بعد، وحركاته تبقى محفوظة.','إيقاف'))return;
   try{await rpc('set_active',{mid:b.dataset.mid,on_:on});loadTeam()}catch(er){fail(er)}});
 async function shareQr(){if(!teamData)return;const link=inviteLink(teamData.invite);
-  try{const q=qrcode(0,'M');q.addData(link);q.make();const n=q.getModuleCount(),cs=12,pad=48,W=n*cs+pad*2,H=W+90;
+  try{const q=qrcode(0,'M');q.addData(link);q.make();const n=q.getModuleCount(),cs=12,pad=48,W=n*cs+pad*2,H=W+110;
     const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#14234b';
     for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(pad+k*cs,pad+r*cs,cs,cs);
-    x.font='bold 34px "IBM Plex Sans Arabic",Tahoma';x.textAlign='center';x.direction='rtl';x.fillText('صندوق اليوم · امسح وادخل',W/2,W+40);
+    x.textAlign='center';x.direction='rtl';x.font='bold 30px "IBM Plex Sans Arabic",Tahoma';x.fillText('صندوق اليوم · امسح وادخل',W/2,W+20);x.direction='ltr';x.font='bold 44px "IBM Plex Sans Arabic",Tahoma';x.fillText(fmtCode(teamData.invite),W/2,W+72);
     const blob=await new Promise(r=>c.toBlob(r,'image/png'));const f=new File([blob],'باركود-صندوق-اليوم.png',{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'باركود صندوق اليوم'});return}
-    await navigator.share({title:'صندوق اليوم',text:'رابط الدخول لصندوق اليوم',url:link})}catch(e){if(e&&e.name!=='AbortError'){copyLink()}}}
-async function copyLink(){if(!teamData)return;try{await navigator.clipboard.writeText(inviteLink(teamData.invite));toast('انسخ رابط الدخول')}catch(e){toast('ما گدرت أنسخ')}}
+    await navigator.share({title:'صندوق اليوم',text:'ادخل لصندوق اليوم من هذا الرابط، أو اكتب كود الفريق: '+fmtCode(teamData.invite),url:link})}catch(e){if(e&&e.name!=='AbortError'){copyLink()}}}
+async function copyLink(){if(!teamData)return;try{await navigator.clipboard.writeText('صندوق اليوم\nالرابط: '+inviteLink(teamData.invite)+'\nكود الفريق: '+fmtCode(teamData.invite));toast('انسخ الرابط والكود')}catch(e){toast('ما گدرت أنسخ')}}
 $('qrShare').onclick=shareQr;$('qrCopy').onclick=copyLink;
-$('qrNew').onclick=async()=>{if(!await ask('باركود جديد؟','الباركود القديم يبطل، واللي دخلوا قبل يبقون داخلين.','سوّي جديد'))return;try{await rpc('new_invite');loadTeam();toast('انعمل باركود جديد')}catch(e){fail(e)}};
+$('qrNew').onclick=async()=>{if(!await ask('باركود جديد؟','الباركود والكود القدام يبطلون، واللي دخلوا قبل يبقون داخلين.','سوّي جديد'))return;try{await rpc('new_invite');loadTeam();toast('انعمل باركود جديد')}catch(e){fail(e)}};
 $('chPass').onclick=()=>{$('p0').value=$('p1').value='';$('pErr').textContent='';$('pdlg').showModal()};
 $('pNo').onclick=()=>$('pdlg').close();
 $('pOk').onclick=async()=>{const a=toEn($('p0').value),b=toEn($('p1').value);if(b.length<4){$('pErr').textContent='الرمز الجديد لازم 4 أحرف أو أكثر';return}
@@ -292,7 +295,7 @@ async function start(){
 (async()=>{
   const hs=location.hash.match(/s=([0-9a-f-]{36})/i);
   if(hs&&(!S||S.token!==hs[1]))S={token:hs[1],id:'',name:'',role:'user',channel:''};
-  const m=location.hash.match(/join=([0-9a-f]+)/i);
+  const m=location.hash.match(/join=([0-9]{8})/);
   if(m&&!S){joinCode=m[1];showAuth(true);return}
   if(m)history.replaceState(null,'',location.pathname);keepInUrl();
   if(!S){showAuth(false);return}

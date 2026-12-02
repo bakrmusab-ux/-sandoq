@@ -7,10 +7,11 @@ const K='sandooq.demo.db';
 const seed=[["usd", "رصيد", 250000, 0], ["usd", "سجاد", 0, 5000], ["usd", "بطاقة جهاز", 500, 0], ["usd", "حيدر", 1000, 0], ["usd", "أبو زهراء", 2000, 0], ["usd", "مصطفى", 7500, 0], ["usd", "زيد", 7500, 0], ["usd", "حيدر", 0, 2000], ["usd", "نور", 7500, 0], ["usd", "ياسر", 0, 500], ["usd", "بطاقة جهاز", 3000, 0], ["usd", "بطاقة جهاز", 0, 1000], ["usd", "أبو حسن", 1500, 0], ["usd", "مصطفى", 5000, 0], ["usd", "رضا", 0, 500], ["iqd", "رصيد", 40000000, 0], ["iqd", "مرتضى", 2500000, 0], ["iqd", "منتظر", 0, 500000], ["iqd", "أبو علي", 250000, 0], ["iqd", "مصطفى", 0, 2500000], ["iqd", "رضا", 1000000, 0], ["iqd", "مكتب الأمل", 0, 250000], ["iqd", "زيد", 0, 1000000], ["iqd", "مرتضى", 1000000, 0], ["iqd", "أبو زهراء", 0, 100000], ["iqd", "مصطفى", 0, 50000], ["iqd", "مرتضى", 0, 5000000], ["iqd", "رضا", 0, 250000], ["iqd", "مصطفى", 0, 1000000], ["iqd", "عباس", 5000000, 0], ["iqd", "مصطفى", 0, 500000], ["iqd", "مكتب الأمل", 0, 50000], ["iqd", "منتظر", 0, 2500000], ["iqd", "بطاقة", 0, 250000], ["iqd", "بطاقة", 0, 50000], ["iqd", "رضا", 0, 100000], ["iqd", "مكتب الأمل", 50000, 0], ["iqd", "سجاد", 0, 100000], ["iqd", "رضا", 0, 500000], ["iqd", "سجاد", 50000, 0], ["iqd", "ياسر", 1000000, 0], ["iqd", "بطاقة جهاز", 5000000, 0], ["iqd", "بطاقة", 0, 250000], ["iqd", "نور", 0, 2500000], ["iqd", "ياسر", 100000, 0], ["iqd", "كرار", 0, 100000]];
 const uid=()=>Math.random().toString(16).slice(2)+Date.now().toString(16);
 function fresh(){const m={id:'m1',name:'مازن',username:'مازن',role:'manager',pass:'1998',token:'00000000-0000-4000-8000-000000000001',active:true};
-  const db={members:[m],invite:uid().slice(0,18),channel:'demo',entries:[],logs:[],archives:[]};let t=Date.parse('2026-12-01T08:00:00+03:00');
+  const code8=()=>String(Math.floor(Math.random()*1e8)).padStart(8,'0');
+  const db={members:[m],invite:code8(),channel:'demo',entries:[],logs:[],archives:[]};let t=Date.parse('2026-12-01T08:00:00+03:00');
   for(const[c,n,i,o]of seed){for(const[dir,a]of[['in',i],['out',o]])if(a){t+=60000;db.entries.push({id:uid(),d:'2026-12-01',cur:c,dir,name:n,amt:a,bal:n==='رصيد',carried:false,by:'m1',ts:new Date(t).toISOString()})}}
   return db}
-let D;try{D=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!D)D=fresh();
+let D;try{D=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!D)D=fresh();if(!/^\d{8}$/.test(D.invite))D.invite=String(Math.floor(Math.random()*1e8)).padStart(8,'0');
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};save();
 const now=()=>new Date().toISOString();
 const auth=t=>{const m=D.members.find(x=>x.token===t&&x.active);if(!m)throw'AUTH';m.last_seen=now();return m};
@@ -21,7 +22,7 @@ const who=id=>(D.members.find(x=>x.id===id)||{}).name||'';
 const own=(m,e)=>{if(m.role!=='manager'&&e.by!==m.id)throw'FORBIDDEN'};
 const R={
  manager_login:a=>{let u=String(a.u).trim().toLowerCase();if(u==='mazen')u='مازن';const m=D.members.find(x=>x.username===u&&x.active);if(!m||m.pass!==a.p)throw'BADLOGIN';return sess(m)},
- join_team:a=>{if(a.code!==D.invite)throw'BADCODE';const n=String(a.nm).trim();if(n.length<2)throw'BADNAME';const m={id:uid(),name:n,role:'user',token:crypto.randomUUID?crypto.randomUUID():'0000'+uid(),active:true,created_at:now()};D.members.push(m);log(m,'join',{name:n});return sess(m)},
+ join_team:a=>{if(String(a.code).replace(/\D/g,'')!==D.invite)throw'BADCODE';const n=String(a.nm).trim();if(n.length<2)throw'BADNAME';const m={id:uid(),name:n,role:'user',token:crypto.randomUUID?crypto.randomUUID():'0000'+uid(),active:true,created_at:now()};D.members.push(m);log(m,'join',{name:n});return sess(m)},
  whoami:a=>sess(auth(a.tok)),
  change_pass:a=>{const m=mgr(a.tok);if(m.pass!==a.oldp)throw'BADLOGIN';m.pass=a.newp},
  mark:a=>{const m=auth(a.tok);if(a.st==='in'){m.last_in=now();log(m,'open')}else{m.last_out=now();log(m,'close')}},
@@ -39,7 +40,7 @@ const R={
  team:a=>{mgr(a.tok);return{invite:D.invite,members:D.members.map(m=>{const es=D.entries.filter(e=>e.by===m.id&&e.d===a.day),s=(c,dr)=>es.filter(e=>e.cur===c&&e.dir===dr).reduce((x,e)=>x+e.amt,0);
    return{id:m.id,name:m.name,role:m.role,active:m.active,last_in:m.last_in,last_out:m.last_out,last_seen:m.last_seen,n:es.length,usd_in:s('usd','in'),usd_out:s('usd','out'),iqd_in:s('iqd','in'),iqd_out:s('iqd','out')}})}},
  set_active:a=>{const m=mgr(a.tok);const t=D.members.find(x=>x.id===a.mid);if(!t||t.role==='manager')throw'FORBIDDEN';t.active=a.on_;if(!a.on_)t.token='x'+uid();log(m,a.on_?'enable':'kick',{name:t.name})},
- new_invite:a=>{const m=mgr(a.tok);D.invite=uid().slice(0,18);log(m,'invite');return D.invite}
+ new_invite:a=>{const m=mgr(a.tok);D.invite=String(Math.floor(Math.random()*1e8)).padStart(8,'0');log(m,'invite');return D.invite}
 };
 window.supabase={createClient(){return{
   rpc:async(f,a)=>{try{const data=R[f](a||{});save();return{data:data===undefined?null:JSON.parse(JSON.stringify(data)),error:null}}catch(e){return{data:null,error:{message:String(e)}}}},
