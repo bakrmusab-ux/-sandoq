@@ -48,8 +48,8 @@ const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 function keepInUrl(){if(IOS&&S&&S.token)history.replaceState(null,'',location.pathname+'#s='+S.token)}
 function logout(silent){try{if(S)sb.rpc('mark',{tok:S.token,st:'out'})}catch(e){}S=null;try{localStorage.removeItem(KEY)}catch(e){}history.replaceState(null,'',location.pathname);if(ch){sb.removeChannel(ch);ch=null}document.body.classList.remove('mgr');showAuth(false);if(silent)$('lErr').textContent='انتهت الجلسة أو انوقف حسابك، تواصل وي المدير.'}
 $('lBtn').addEventListener('click',async()=>{
-  const u=$('lu').value.trim(),p=toEn($('lp').value);if(!u||!p)return;$('lBtn').disabled=true;$('lErr').textContent='';
-  try{const {data,error}=await sb.rpc('manager_login',{u,p});if(error)throw error;saveSession(data);start()}
+  const u=$('lu').value.trim(),p=toEn($('lp').value);const weak=p==='1998';if(!u||!p)return;$('lBtn').disabled=true;$('lErr').textContent='';
+  try{const {data,error}=await sb.rpc('manager_login',{u,p});if(error)throw error;saveSession(data);start();if(weak)setTimeout(()=>openPass(true),700)}
   catch(e){$('lErr').textContent=String(e.message).includes('BADLOGIN')?'الاسم أو الرمز غلط':'ما گدرنا نتصل، تأكد من الإنترنت'}
   $('lBtn').disabled=false});
 $('lp').addEventListener('keydown',e=>{if(e.key==='Enter')$('lBtn').click()});
@@ -162,9 +162,10 @@ async function shareQr(){if(!teamData)return;const link=inviteLink(teamData.invi
 async function copyLink(){if(!teamData)return;try{await navigator.clipboard.writeText('صندوق اليوم\nالرابط: '+inviteLink(teamData.invite)+'\nكود الفريق: '+fmtCode(teamData.invite));toast('انسخ الرابط والكود')}catch(e){toast('ما گدرت أنسخ')}}
 $('qrShare').onclick=shareQr;$('qrCopy').onclick=copyLink;
 $('qrNew').onclick=async()=>{if(!await ask('باركود جديد؟','الباركود والكود القدام يبطلون، واللي دخلوا قبل يبقون داخلين.','سوّي جديد'))return;try{await rpc('new_invite');loadTeam();toast('انعمل باركود جديد')}catch(e){fail(e)}};
-$('chPass').onclick=()=>{$('p0').value=$('p1').value='';$('pErr').textContent='';$('pdlg').showModal()};
+function openPass(first){$('p0').value=first?'1998':'';$('p1').value='';$('pErr').textContent='';$('pNote').hidden=!first;$('pNo').textContent=first?'بعدين':'إلغاء';$('pdlg').showModal();setTimeout(()=>$(first?'p1':'p0').focus(),50)}
+$('chPass').onclick=()=>openPass(false);$('keyBtn').onclick=()=>openPass(false);
 $('pNo').onclick=()=>$('pdlg').close();
-$('pOk').onclick=async()=>{const a=toEn($('p0').value),b=toEn($('p1').value);if(b.length<4){$('pErr').textContent='الرمز الجديد لازم 4 أحرف أو أكثر';return}
+$('pOk').onclick=async()=>{const a=toEn($('p0').value),b=toEn($('p1').value);if(b.length<4){$('pErr').textContent='الرمز الجديد لازم 4 أحرف أو أكثر';return}if(b==='1998'){$('pErr').textContent='اختار رمز غير 1998';return}
   try{await rpc('change_pass',{oldp:a,newp:b});$('pdlg').close();toast('تغيّر الرمز')}catch(e){$('pErr').textContent=String(e.message).includes('BADLOGIN')?'الرمز الحالي غلط':'ما انحفظ'}};
 $('logout1').onclick=async()=>{if(await ask('تسجيل خروج؟','تحتاج اسمك ورمزك حتى ترجع تدخل.','خروج'))logout()};
 

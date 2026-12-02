@@ -216,7 +216,7 @@ dialog label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
  <div class="tb">
   <div class="brand"><img src="icon-192.png" alt="">
    <div><h1>صندوق اليوم</h1><div class="live"><span class="dot" id="dot"></span><span id="status">جارِ الاتصال…</span><span id="meName"></span><span class="role mg">مدير</span></div></div></div>
-  <div class="tabs"><button id="tDay" class="on">اليوم</button><button id="tTeam" class="mg">الفريق</button><button id="tLog" class="mg">السجل</button></div>
+  <div style="display:flex;gap:8px;align-items:center"><button id="keyBtn" class="mg" aria-label="تغيير رمز المدير" title="تغيير رمز المدير" style="background:#ffffff1a;border:0;color:#fff;min-height:44px;width:44px;padding:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></button><div class="tabs"><button id="tDay" class="on">اليوم</button><button id="tTeam" class="mg">الفريق</button><button id="tLog" class="mg">السجل</button></div></div>
  </div>
  <div class="datebar" id="datebar">
   <button id="prev" aria-label="اليوم السابق">›</button>
@@ -288,7 +288,7 @@ dialog label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
  <div class="drow"><button id="cOk" class="danger">تأكيد</button><button id="cNo">إلغاء</button></div>
 </dialog>
 <dialog id="pdlg">
- <h3>تغيير الرمز</h3>
+ <h3>تغيير رمز المدير</h3><p id="pNote" hidden>للأمان، غيّر الرمز 1998 لرمز جديد ما يعرفه غيرك.</p>
  <label for="p0">الرمز الحالي</label><input class="fld" id="p0" type="password">
  <label for="p1">الرمز الجديد (4 أرقام أو أكثر)</label><input class="fld" id="p1" type="password">
  <div class="err" id="pErr"></div>
