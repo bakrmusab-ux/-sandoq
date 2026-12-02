@@ -1,1 +1,1 @@
-window.SANDOOQ_CONFIG={url:"__SUPABASE_URL__",key:"__SUPABASE_KEY__"};
+window.SANDOOQ_CONFIG={url:"https://vzqsfxvbzrgjbqmkxixm.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ6cXNmeHZienJnamJxbWt4aXhtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMzgzOTEsImV4cCI6MjExMTgxNDM5MX0.XUxrg7Bob29jgh2BYc4Xi9WW2WbR6jF9un1I1bS1YjM"};
