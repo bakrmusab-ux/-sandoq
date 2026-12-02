@@ -20,6 +20,7 @@ const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:fals
 const KEY='sandooq.session';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 let cur='usd',date=iso(new Date()),docs=[],names=new Set(),filterBy=null,view='day',busy=false,editing=null,editDir='in',undoRow=null,seen=new Set(),first=true,ch=null,online=[],teamData=null,logs=[],loadSeq=0;
+if(window.SANDOOQ_DEMO)date='2026-12-01';
 try{const c=localStorage.getItem('sandooq.cur');if(c==='usd'||c==='iqd')cur=c}catch(e){}
 const isMgr=()=>S&&S.role==='manager';
 const mine=x=>isMgr()||(S&&x.by===S.id);
