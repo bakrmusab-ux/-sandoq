@@ -96,6 +96,22 @@ main{padding:0 max(4vw,14px) calc(110px + env(safe-area-inset-bottom));margin-to
 .r.b1{background:#f6f8fe}
 .tot{min-height:50px;font-weight:700;background:#f7f9fc}
 .empty{padding:30px 16px;text-align:center;color:var(--mute)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.led{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+@media(max-width:600px){.led th{font-size:10.5px;padding:0 3px!important}.led td{padding:0 3px!important;height:38px!important}.led .x{font-size:11px;letter-spacing:-.3px}.led .w{font-size:9.5px}.led td.nm{font-size:12px}}
+@media(min-width:601px){.led{font-size:13.5px}}
+.led th{background:#f7f9fc;color:var(--mute);font-size:12px;font-weight:600;height:36px;border-block:1px solid var(--line);padding:0 6px;text-align:right}
+.led td{height:42px;border-bottom:1px solid var(--line);padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.led td.x{text-overflow:clip;overflow:visible}
+.led .x{text-align:left;font-variant-numeric:tabular-nums;direction:ltr;font-weight:600}
+.led .sep{border-right:2px solid var(--navy)}
+.led td.nm{font-weight:600;line-height:1.2}
+.led .w{display:block;font-size:10.5px;color:var(--mute);font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.led td.b1{background:#f6f8fe}
+.led td.e{cursor:default}
+.led tfoot td{font-weight:700;background:#f7f9fc;height:40px;cursor:default;border-bottom:0}
+.led tfoot tr.net td{background:#eef1f6}
+@media(prefers-reduced-motion:no-preference){.led td.new{animation:fl 1.4s ease-out}}
 .bar{position:fixed;inset-inline:0;bottom:0;background:#ffffffee;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom));z-index:5}
 .bar .in{display:flex;gap:8px}.bar .in>button{flex:1 1 0}
 .bar button{min-height:50px;font-size:13.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;line-height:1.2}
@@ -157,8 +173,8 @@ dialog label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 .pg .bl{color:#1f3d8a}.pg .rd{color:#b3261e}
 .pg .sum{margin-top:12px;width:100%;border-collapse:collapse;font-size:15px}
 .pg .sum td{height:30px;border:1px solid #222;padding:0 12px;font-weight:700}
-.pg .sum td.l{width:20%;text-align:right;background:#fff;font-size:13.5px}.pg .sum td.sp{border-right:2px solid #111}
-.pg .sum td.v{width:30%;text-align:left;color:#fff;font-size:16px}
+.pg .sum td.l{width:32%;text-align:right;background:#fff;font-size:14px}
+.pg .sum td.v{text-align:left;color:#fff;font-size:17px}
 .pg .sum .b td.v{background:#2f4a87}.pg .sum .r td.v{background:#d9605a}.pg .sum .w td.v{background:#fff;color:#111}
 .pg .pf{position:absolute;bottom:14px;left:36px;right:36px;display:flex;justify-content:space-between;font-size:11px;color:#888}
 @media(max-width:600px){.grid{grid-template-columns:1.8em minmax(0,1fr) minmax(0,6.2em) minmax(0,6.2em);gap:6px;padding:0 10px}.entry{grid-template-columns:1fr}.bal{padding:13px}.qr{grid-template-columns:1fr;justify-items:center;text-align:center}.ug{margin-right:0}}
@@ -223,11 +239,9 @@ dialog label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
  </form>
 
  <section class="panel">
-  <div class="lhd"><h2 id="lt">حركات الدولار</h2><input id="q" type="search" placeholder="بحث بالاسم…" aria-label="بحث"></div>
+  <div class="lhd"><h2>حركات اليوم</h2><input id="q" type="search" placeholder="بحث بالاسم…" aria-label="بحث"></div>
   <div class="chips" id="chips"></div>
-  <div class="grid gh"><span>#</span><span>الاسم</span><span class="a">دخول</span><span class="a">خروج</span></div>
-  <div id="rows"></div>
-  <div class="grid tot" id="tot"></div>
+  <div class="scroll"><table class="led" id="led"></table></div>
  </section>
 </section>
 
@@ -242,14 +256,13 @@ dialog label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 </section>
 
 <section id="vLog" hidden>
- <section class="panel"><div class="lhd"><h2>سجل العمليات</h2><span class="s">آخر 30 يوم</span></div>
+ <section class="panel"><div class="lhd"><h2>سجل اليوم</h2><span class="s">منو ضاف، منو عدّل، منو دخل وطلع</span></div>
  <div id="logl"><div class="empty">جارِ التحميل…</div></div></section>
 </section>
 </div></main>
 
 <nav class="bar"><div class="in">
  <button class="pdf" id="bPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 15h6"/></svg><span>مشاركة PDF</span></button>
- <button id="bCarry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>ترحيل الرصيد</span></button>
  <button id="bCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>نسخ الملخص</span></button>
  <button class="rst mg" id="bReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>تصفير اليوم</span></button>
 </div></nav>

@@ -66,18 +66,23 @@ function render(){
   $('dday').textContent=dayN(date)+' '+dmy(date);$('date').value=date;
   for(const c of ['usd','iqd']){const t=totals(c);$(c+'In').textContent=fmt(t.i);$(c+'Out').textContent=fmt(t.o);const v=$(c+'Net');v.textContent=fmt(t.n);v.classList.toggle('neg',t.n<0);$(c+'Mt').style.width=(t.i+t.o?Math.round(t.i/(t.i+t.o)*100):50)+'%'}
   document.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===cur));
-  $('lt').textContent='حركات '+CUR[cur].n;
-  const curAll=docs.filter(x=>x.cur===cur),ids=[...new Map(curAll.map(x=>[x.by||'',x.who||'']))];
+  const ids=[...new Map(docs.map(x=>[x.by||'',x.who||'']))];
   if(filterBy!==null&&!ids.some(([i])=>i===filterBy))filterBy=null;
   $('chips').style.display=ids.length>1||filterBy!==null?'':'none';
   $('chips').innerHTML=`<button data-u="*" class="${filterBy===null?'on':''}">الكل</button>`+ids.map(([i,w])=>`<button data-u="${esc(i)}" class="${filterBy===i?'on':''}">${esc(i===S.id?'أنا':(w||'بدون اسم'))}</button>`).join('');
-  const q=$('q').value.trim(),all=curAll.filter(x=>filterBy===null||(x.by||'')===filterBy),list=all.filter(x=>!q||String(x.name).includes(q));
-  const t=totals(cur,all);
-  $('tot').innerHTML=`<span></span><span>الصافي <span class="num ${t.n<0?'cout':'cin'}">${fmt(t.n)}</span></span><span class="a num cin">${fmt(t.i)}</span><span class="a num cout">${fmt(t.o)}</span>`;
-  if(!list.length){$('rows').innerHTML='<div class="empty">'+(q?'ماكو نتائج للبحث':'ماكو حركات '+CUR[cur].n+' بهذا اليوم بعد')+'</div>'}
-  else $('rows').innerHTML=list.map(x=>{const k=all.indexOf(x)+1,nw=!first&&!seen.has(x.id),w=x.by===S.id?'أنت':(x.who||'');
-    return `<div class="grid r${x.bal?' b1':''}${nw?' new':''}" data-id="${esc(x.id)}"><span class="i num">${k}</span><span><div class="n">${esc(x.name)}</div><div class="m">${x.bal?'رصيد · ':''}${w?esc(w)+' · ':''}<span class="num">${hm(x.ts)}</span></div></span>`+
-    `<span class="a num">${x.dir==='in'?'<span class="tag cin">'+fmt(x.amt)+'</span>':''}</span><span class="a num">${x.dir==='out'?'<span class="tag cout">'+fmt(x.amt)+'</span>':''}</span></div>`}).join('');
+  const q=$('q').value.trim(),ok=x=>(filterBy===null||(x.by||'')===filterBy)&&(!q||String(x.name).includes(q));
+  const U=docs.filter(x=>x.cur==='usd'&&ok(x)),I=docs.filter(x=>x.cur==='iqd'&&ok(x)),n=Math.max(U.length,I.length);
+  const cells=(x,sep)=>{if(!x)return`<td class="e${sep?' sep':''}"></td><td class="e"></td><td class="e"></td>`;
+    const nw=!first&&!seen.has(x.id)?' new':'',b=x.bal?' b1':'',w=x.by===S.id?'أنت':(x.who||''),id=esc(x.id);
+    return `<td class="nm${sep?' sep':''}${b}${nw}" data-id="${id}">${esc(x.name)}<span class="w">${esc(w)}${w?' · ':''}<span class="num">${hm(x.ts)}</span></span></td>`+
+      `<td class="x cin${b}${nw}" data-id="${id}">${x.dir==='in'?fmt(x.amt):''}</td><td class="x cout${b}${nw}" data-id="${id}">${x.dir==='out'?fmt(x.amt):''}</td>`};
+  const tu=totals('usd',U),ti=totals('iqd',I);
+  let body='';for(let k=0;k<n;k++)body+=`<tr>${cells(U[k])}${cells(I[k],true)}</tr>`;
+  if(!n)body=`<tr><td colspan="6" class="e" style="text-align:center;color:var(--mute);height:70px">${q||filterBy!==null?'ماكو نتائج':'ماكو حركات بهذا اليوم بعد'}</td></tr>`;
+  $('led').innerHTML=`<colgroup><col style="width:17%"><col style="width:15%"><col style="width:15%"><col style="width:17%"><col style="width:18%"><col style="width:18%"></colgroup>`+
+    `<thead><tr><th>الاسم</th><th class="x">دخول $</th><th class="x">خروج $</th><th class="sep">الاسم</th><th class="x">دخول د.ع</th><th class="x">خروج د.ع</th></tr></thead><tbody>${body}</tbody>`+
+    `<tfoot><tr><td>المجموع</td><td class="x cin">${fmt(tu.i)}</td><td class="x cout">${fmt(tu.o)}</td><td class="sep">المجموع</td><td class="x cin">${fmt(ti.i)}</td><td class="x cout">${fmt(ti.o)}</td></tr>`+
+    `<tr class="net"><td>صافي $</td><td class="x" colspan="2">${fmt(tu.n)}</td><td class="sep">صافي د.ع</td><td class="x" colspan="2">${fmt(ti.n)}</td></tr></tfoot>`;
   docs.forEach(x=>seen.add(x.id));first=false;
 }
 async function loadDay(quiet){
@@ -85,7 +90,7 @@ async function loadDay(quiet){
   try{const data=await rpc('get_day',{day:d});if(seq!==loadSeq)return;docs=data||[];docs.forEach(x=>names.add(x.name));render();if(!quiet)live(ch&&chOk?'متصل · مباشر':'متصل',true)}
   catch(e){if(seq===loadSeq)live('ما گدرنا نوصل، تأكد من الإنترنت')}
 }
-function setDate(d){date=d;docs=[];first=true;seen=new Set();render();loadDay();if(view==='team')loadTeam()}
+function setDate(d){date=d;docs=[];first=true;seen=new Set();render();loadDay();if(view==='team')loadTeam();if(view==='log')loadLog()}
 function notify(d){try{ch&&ch.send({type:'broadcast',event:'chg',payload:{d:d||date}})}catch(e){}}
 
 async function add(dir){
@@ -163,7 +168,7 @@ $('logout1').onclick=async()=>{if(await ask('تسجيل خروج؟','تحتاج 
 /* ---------- log ---------- */
 function logText(l){const x=l.data||{},c=CUR[x.cur]||{s:''},a=x.amt!=null?fmt(x.amt)+' '+c.s:'',on=x.d?' · يوم '+dmy(x.d):'';
   switch(l.act){
-    case'add':return[x.dir==='in'?'+':'−','add',`${x.dir==='in'?'دخول':'خروج'} ${a} · ${x.name}${on}`];
+    case'add':return[x.dir==='in'?'+':'−',x.dir==='in'?'add':'del',`${x.dir==='in'?'دخول':'خروج'} ${a} · ${x.name}${on}`];
     case'edit':return['✎','edit',`تعديل ${x.name}: ${fmt(x.from)} ← ${fmt(x.amt)} ${c.s}${on}`];
     case'del':return['×','del',`حذف ${x.dir==='in'?'دخول':'خروج'} ${a} · ${x.name}${on}`];
     case'reset':return['↺','reset',`تصفير يوم ${dmy(x.d)} (${x.count} حركة)`];
@@ -176,17 +181,18 @@ function logText(l){const x=l.data||{},c=CUR[x.cur]||{s:''},a=x.amt!=null?fmt(x.
     case'enable':return['✓','join',`تفعيل ${x.name}`];
     case'invite':return['▦','edit','باركود جديد للفريق'];
     default:return['•','edit',l.act]}}
-async function loadLog(){if(!isMgr())return;try{logs=await rpc('get_log')||[];renderLog()}catch(e){fail(e)}}
-function renderLog(){if(view!=='log')return;if(!logs.length){$('logl').innerHTML='<div class="empty">ماكو عمليات بعد</div>';return}
-  let last='';$('logl').innerHTML=logs.map(l=>{const[ic,k,t]=logText(l),dd=iso(new Date(l.ts)),w=l.by===S.id?'أنت':(l.who||'');
-    let h='';if(dd!==last){last=dd;h=`<div class="lday">${dayN(dd)} ${dmy(dd)}</div>`}
+async function loadLog(){if(!isMgr())return;try{logs=await rpc('get_log',{day:date})||[];renderLog()}catch(e){fail(e)}}
+function renderLog(){if(view!=='log')return;if(!logs.length){$('logl').innerHTML='<div class="empty">ماكو عمليات بيوم '+dayN(date)+' '+dmy(date)+'</div>';return}
+  const cnt=a=>logs.filter(l=>l.act===a).length;
+  $('logl').innerHTML=`<div class="lday">${dayN(date)} ${dmy(date)} · ${cnt('add')} إضافة · ${cnt('edit')} تعديل · ${cnt('del')} حذف · ${cnt('open')} دخول · ${cnt('close')} خروج</div>`+logs.map(l=>{const[ic,k,t]=logText(l),w=l.by===S.id?'أنت':(l.who||'');
+    const h='';
     const btn=l.act==='reset'&&!l.restored?`<button data-aid="${esc(l.data.aid)}">استرجاع</button>`:'';
     return h+`<div class="lgi"><span class="ic ${k}">${ic}</span><span><div class="t">${esc(t)}</div><div class="m">${esc(w)} · <span class="num">${hm(l.ts)}</span></div></span>${btn}</div>`}).join('')}
 $('logl').addEventListener('click',async e=>{const b=e.target.closest('button[data-aid]');if(!b)return;b.disabled=true;
   try{const d=await rpc('restore_day',{aid:b.dataset.aid});toast('انسترجع يوم '+dmy(d));notify(d);showView('day');setDate(d)}catch(er){fail(er);b.disabled=false}});
 
 function showView(v){if(v!=='day'&&!isMgr())v='day';view=v;$('vDay').hidden=v!=='day';$('vLog').hidden=v!=='log';$('vTeam').hidden=v!=='team';
-  $('datebar').style.visibility=v==='log'?'hidden':'';document.querySelector('.bar').hidden=v!=='day';
+  $('datebar').style.visibility='';document.querySelector('.bar').hidden=v!=='day';
   $('tDay').classList.toggle('on',v==='day');$('tLog').classList.toggle('on',v==='log');$('tTeam').classList.toggle('on',v==='team');
   if(v==='team')loadTeam();if(v==='log')loadLog();scrollTo(0,0)}
 
@@ -212,7 +218,7 @@ function buildPages(){
   const fu=x=>x?`<span class="${x.bal?'bl':'hl'}">$ ${fmt(x.amt)}</span>`:'',fi=x=>x?`<span class="${x.bal?'bl':'hl'}">د.ع. ${fmt(x.amt)}</span>`:'';
   const head=`<div class="ph"><span class="pd">${dayN(date)}</span><span class="pt num">${dmy(date)}</span><span></span></div>`;
   const th=`<thead><tr><th style="width:17%">الاسم</th><th style="width:16.5%">دخول دولار</th><th style="width:16.5%">خروج دولار</th><th class="sep" style="width:17%">الاسم</th><th style="width:16.5%">دخول دينار</th><th style="width:16.5%">خروج دينار</th></tr></thead>`;
-  const ROW=18,TOP=30+52+22,BOT=36,H=1123,SUMH=3*30+16;
+  const ROW=18,TOP=30+52+22,BOT=36,H=1123,SUMH=6*30+16;
   const pages=[];let i=0;
   while(i<rows||!pages.length){
     const cap=Math.floor((H-TOP-BOT)/ROW);let body='';const start=i;
@@ -226,9 +232,8 @@ function buildPages(){
     if(i>=rows)break;
   }
   const u=totals('usd'),q=totals('iqd');
-  const sum=`<table class="sum"><tr class="b"><td class="l">مجموع دخول دولار</td><td class="v num">$ ${fmt(u.i)}</td><td class="l sp">مجموع دخول الدينار</td><td class="v num">د.ع. ${fmt(q.i)}</td></tr>`+
-    `<tr class="r"><td class="l">مجموع خروج دولار</td><td class="v num">$ ${fmt(u.o)}</td><td class="l sp">مجموع خروج الدينار</td><td class="v num">د.ع. ${fmt(q.o)}</td></tr>`+
-    `<tr class="w"><td class="l">صافي الدولار</td><td class="v num">$ ${fmt(u.n)}</td><td class="l sp">صافي الدينار</td><td class="v num">د.ع. ${fmt(q.n)}</td></tr></table>`;
+  const sum=`<table class="sum"><tr class="b"><td class="l">مجموع دخول دولار</td><td class="v num">$ ${fmt(u.i)}</td></tr><tr class="r"><td class="l">مجموع خروج دولار</td><td class="v num">$ ${fmt(u.o)}</td></tr><tr class="w"><td class="l">صافي الدولار</td><td class="v num">$ ${fmt(u.n)}</td></tr>`+
+    `<tr class="b"><td class="l">مجموع دخول الدينار</td><td class="v num">د.ع. ${fmt(q.i)}</td></tr><tr class="r"><td class="l">مجموع خروج الدينار</td><td class="v num">د.ع. ${fmt(q.o)}</td></tr><tr class="w"><td class="l">صافي الدينار</td><td class="v num">د.ع. ${fmt(q.n)}</td></tr></table>`;
   const lastP=pages[pages.length-1];
   if(lastP.fits)lastP.html+=sum;else pages.push({html:head+sum});
   return pages.map((p,k)=>`<div class="pg">${p.html}<div class="pf"><span>صندوق اليوم</span><span>${pages.length>1?'صفحة '+(k+1)+' من '+pages.length:''}</span></div></div>`);
@@ -274,9 +279,9 @@ document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>
 $('prev').onclick=()=>setDate(shift(date,-1));$('next').onclick=()=>setDate(shift(date,1));
 $('date').addEventListener('change',()=>{if($('date').value)setDate($('date').value)});
 $('q').addEventListener('input',render);
-$('rows').addEventListener('click',e=>{const r=e.target.closest('.r');if(r)openEdit(r.dataset.id)});
+$('led').addEventListener('click',e=>{const c=e.target.closest('td[data-id]');if(c)openEdit(c.dataset.id)});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(!b)return;filterBy=b.dataset.u==='*'?null:b.dataset.u;render()});
-$('bCarry').onclick=carry;$('bCopy').onclick=copySum;$('bPdf').onclick=makePdf;$('bReset').onclick=resetDay;
+$('bCopy').onclick=copySum;$('bPdf').onclick=makePdf;$('bReset').onclick=resetDay;
 $('tDay').onclick=()=>showView('day');$('tTeam').onclick=()=>showView('team');$('tLog').onclick=()=>showView('log');
 
 async function start(){
