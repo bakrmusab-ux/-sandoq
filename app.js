@@ -219,15 +219,15 @@ addEventListener('pagehide',()=>mark('out'));
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function buildPages(){
   const U=docs.filter(x=>x.cur==='usd'),I=docs.filter(x=>x.cur==='iqd'),rows=Math.max(U.length,I.length,1);
-  const fu=x=>x?`<span class="${x.bal?'bl':'hl'}">$ ${fmt(x.amt)}</span>`:'',fi=x=>x?`<span class="${x.bal?'bl':'hl'}">د.ع. ${fmt(x.amt)}</span>`:'';
-  const head=`<div class="ph"><span class="pd">${dayN(date)}</span><span class="pt num">${dmy(date)}</span><span></span></div>`;
+  const fu=x=>x?`<span class="am ${x.dir==='in'?'bl':'rd'}"><i>$</i><span>${fmt(x.amt)}</span></span>`:'',fi=x=>x?`<span class="am ${x.dir==='in'?'bl':'rd'}"><i>د.ع.</i><span>${fmt(x.amt)}</span></span>`:'';
+  const head=`<div class="ph"><span class="pd">اليوم\\${dayN(date)}</span><span class="pt num">${dmy(date)}</span><span></span></div>`;
   const th=`<thead><tr><th style="width:17%">الاسم</th><th style="width:16.5%">دخول دولار</th><th style="width:16.5%">خروج دولار</th><th class="sep" style="width:17%">الاسم</th><th style="width:16.5%">دخول دينار</th><th style="width:16.5%">خروج دينار</th></tr></thead>`;
-  const ROW=18,TOP=30+52+22,BOT=36,H=1123,SUMH=6*30+16;
+  const ROW=22,TOP=26+58+28,BOT=34,H=1123,SUMH=6*32+16;
   const pages=[];let i=0;
   while(i<rows||!pages.length){
     const cap=Math.floor((H-TOP-BOT)/ROW);let body='';const start=i;
     for(;i<rows&&i-start<cap;i++){const u=U[i],q=I[i];
-      body+=`<tr><td class="n">${u?esc(u.name):''}</td><td class="x">${u&&u.dir==='in'?fu(u):''}</td><td class="x rd">${u&&u.dir==='out'?fu(u):''}</td>`+
+      body+=`<tr><td class="n">${u?esc(u.name):''}</td><td class="x">${u&&u.dir==='in'?fu(u):''}</td><td class="x">${u&&u.dir==='out'?fu(u):''}</td>`+
         `<td class="n sep">${q?esc(q.name):''}</td><td class="x">${q&&q.dir==='in'?fi(q):''}</td><td class="x rd">${q&&q.dir==='out'?fi(q):''}</td></tr>`}
     const used=TOP+(i-start)*ROW;
     let fits=false;
@@ -252,8 +252,8 @@ async function makePdf(){
     const root=$('pdfroot');root.innerHTML=buildPages().join('');
     const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});const els=root.querySelectorAll('.pg');
     for(let k=0;k<els.length;k++){lbl.textContent='صفحة '+(k+1)+'/'+els.length;
-      const cv=await window.html2canvas(els[k],{scale:2,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0});
-      if(k)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',0,0,210,297)}
+      const cv=await window.html2canvas(els[k],{scale:3,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0});
+      if(k)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',0.95),'JPEG',0,0,210,297,undefined,'FAST')}
     root.innerHTML='';
     const blob=pdf.output('blob'),fname=`صندوق-${dayN(date)}-${date}.pdf`,file=new File([blob],fname,{type:'application/pdf'});
     lbl.textContent=old;b.disabled=false;busy=false;
